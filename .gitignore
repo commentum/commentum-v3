@@ -28,3 +28,6 @@ dist-ssr
 .env.*
 
 web_host
+
+# Supabase CLI temp state
+supabase/.temp/

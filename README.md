@@ -55,6 +55,12 @@ Set the required environment secrets in your Supabase project:
 
 ```bash
 supabase secrets set JWT_SECRET="your_secure_random_jwt_secret"
+
+# Optional modular configuration
+supabase secrets set ALLOWED_ORIGINS="https://yourapp.com,http://localhost:3000"
+supabase secrets set ENABLED_PROVIDERS="anilist,mal,simkl"
+supabase secrets set SIMKL_CLIENT_ID="your_simkl_client_id"
+supabase secrets set MAX_COMMENT_LENGTH="500"
 ```
 
 *(Note: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are automatically injected into Edge Functions by the Supabase runtime).*

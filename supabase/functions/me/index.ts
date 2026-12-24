@@ -7,7 +7,7 @@ Deno.serve(async (req) => {
   if (cors) return cors;
 
   if (req.method !== "GET") {
-    return errorResponse("Method not allowed", 405);
+    return errorResponse("Method not allowed", 405, req);
   }
 
   const auth = await authenticate(req);
@@ -21,8 +21,8 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (error || !user) {
-    return errorResponse("User not found", 404);
+    return errorResponse("User not found", 404, req);
   }
 
-  return jsonResponse({ user });
+  return jsonResponse({ user }, 200, req);
 });

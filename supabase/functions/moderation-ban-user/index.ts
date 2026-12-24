@@ -8,7 +8,7 @@ Deno.serve(async (req) => {
   if (cors) return cors;
 
   if (req.method !== "POST") {
-    return errorResponse("Method not allowed", 405);
+    return errorResponse("Method not allowed", 405, req);
   }
 
   const auth = await authenticate(req);
@@ -21,22 +21,20 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    return errorResponse("Invalid JSON body");
+    return errorResponse("Invalid JSON body", 400, req);
   }
 
   const { user_id } = body;
   if (!user_id || typeof user_id !== "string") {
-    return errorResponse("user_id is required");
+    return errorResponse("user_id is required", 400, req);
   }
 
-  // Prevent self-ban
   if (user_id === auth.userId) {
-    return errorResponse("Cannot ban yourself", 400);
+    return errorResponse("Cannot ban yourself", 400, req);
   }
 
   const db = getSupabaseClient();
 
-  // Ban user
   const { data: user, error: banErr } = await db
     .from("users")
     .update({ is_banned: true })
@@ -45,14 +43,17 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (banErr || !user) {
-    return errorResponse("User not found", 404);
+    return errorResponse("User not found", 404, req);
   }
 
-  // Revoke all sessions
-  await db
+  const { error: revokeErr } = await db
     .from("sessions")
     .update({ revoked: true })
     .eq("user_id", user_id);
 
-  return jsonResponse({ message: `User ${user.username} has been banned`, user });
+  if (revokeErr) {
+    console.error("Failed to revoke sessions for banned user:", revokeErr);
+  }
+
+  return jsonResponse({ message: `User ${user.username} has been banned`, user }, 200, req);
 });
