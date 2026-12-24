@@ -1,11 +1,16 @@
-import { type AuthProvider, type ProviderUser, PROVIDER_FETCH_TIMEOUT_MS } from "./types.ts";
+import {
+  type AuthProvider,
+  type ProviderUser,
+  type ProviderVerifyOptions,
+  PROVIDER_FETCH_TIMEOUT_MS,
+} from "./types.ts";
 
 export const simklProvider: AuthProvider = {
   id: "simkl",
-  async verify(accessToken: string): Promise<ProviderUser | null> {
-    const clientId = Deno.env.get("SIMKL_CLIENT_ID");
+  async verify(accessToken: string, options?: ProviderVerifyOptions): Promise<ProviderUser | null> {
+    const clientId = options?.clientId?.trim() || Deno.env.get("SIMKL_CLIENT_ID")?.trim();
     if (!clientId) {
-      console.error("SIMKL_CLIENT_ID is not configured");
+      console.error("Simkl client_id not provided by consumer and SIMKL_CLIENT_ID is not configured");
       return null;
     }
     try {

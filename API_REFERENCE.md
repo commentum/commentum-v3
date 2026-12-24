@@ -59,7 +59,8 @@ Creates a user session using an external provider OAuth token.
   ```json
   {
     "provider": "anilist | mal | simkl",
-    "access_token": "string"
+    "access_token": "string",
+    "client_id": "string (optional; used for Simkl simkl-api-key header, falls back to server SIMKL_CLIENT_ID)"
   }
   ```
 - **Response (200 OK):** Returns `{ "token": "jwt...", "user": { ... } }`.

@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
       return errorResponse("Too many login attempts. Try again later.", 429, req);
     }
 
-    let body: { provider?: string; access_token?: string };
+    let body: { provider?: string; access_token?: string; client_id?: string };
     try {
       body = await req.json();
     } catch {
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     }
 
     const providerKey = body.provider?.trim().toLowerCase();
-    const { access_token } = body;
+    const { access_token, client_id } = body;
     if (!providerKey || !access_token) {
       return errorResponse("provider and access_token are required", 400, req);
     }
@@ -43,8 +43,10 @@ Deno.serve(async (req) => {
       return errorResponse(`Unsupported provider: ${providerKey}. Use: ${supported}`, 400, req);
     }
 
-    // Verify with external provider
-    const providerUser = await providerImpl.verify(access_token);
+    // Verify with external provider (consumer can pass its own public OAuth client_id)
+    const providerUser = await providerImpl.verify(access_token, {
+      clientId: typeof client_id === "string" ? client_id : undefined,
+    });
     if (!providerUser) {
       return errorResponse("Invalid or expired provider access token", 401, req);
     }
