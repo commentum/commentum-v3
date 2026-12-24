@@ -53,7 +53,10 @@ export function decodeCursor(raw: string | null, fallbackSort: PostSort): PostCu
   return null;
 }
 
-export function normalizePost(post: Record<string, any>, voteMap?: Map<string, number>) {
+export function normalizePost(
+  post: Record<string, any>,
+  voteMap?: Map<string, number>,
+): Record<string, any> {
   return {
     ...post,
     user_vote: voteMap ? (voteMap.get(post.id) ?? null) : null,
