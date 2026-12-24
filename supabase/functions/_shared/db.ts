@@ -1,8 +1,10 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-let _client: ReturnType<typeof createClient> | null = null;
+// deno-lint-ignore no-explicit-any
+let _client: SupabaseClient<any> | null = null;
 
-export function getSupabaseClient() {
+// deno-lint-ignore no-explicit-any
+export function getSupabaseClient(): SupabaseClient<any> {
   if (!_client) {
     const url = Deno.env.get("SUPABASE_URL");
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
