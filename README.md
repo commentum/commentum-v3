@@ -55,6 +55,12 @@ Set the required environment secrets in your Supabase project:
 
 ```bash
 supabase secrets set JWT_SECRET="your_secure_random_jwt_secret"
+
+# Optional modular configuration
+supabase secrets set ALLOWED_ORIGINS="https://yourapp.com,http://localhost:3000"
+supabase secrets set ENABLED_PROVIDERS="anilist,mal,simkl"
+supabase secrets set SIMKL_CLIENT_ID="your_simkl_client_id"
+supabase secrets set MAX_COMMENT_LENGTH="500"
 ```
 
 *(Note: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are automatically injected into Edge Functions by the Supabase runtime).*
@@ -66,6 +72,17 @@ Deploy all serverless functions to your Supabase project:
 ```bash
 supabase functions deploy
 ```
+
+### 4. Auto-Deploy via GitHub Actions
+
+A workflow at [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) type-checks Edge Functions with Deno on PRs and automatically deploys them on push to `main`.
+
+To enable auto-deploy, add these two repository secrets (**Settings → Secrets and variables → Actions**):
+
+- `SUPABASE_ACCESS_TOKEN`: Personal access token from your Supabase dashboard.
+- `SUPABASE_PROJECT_REF`: Your Supabase project reference ID.
+
+*(Database migrations under `database/migrations/` are intentionally kept manual—run `004_security_and_modularity.sql` in the SQL Editor or via `supabase db execute` before/with deploying).*
 
 ---
 

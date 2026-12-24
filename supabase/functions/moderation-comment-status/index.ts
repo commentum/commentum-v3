@@ -8,7 +8,7 @@ Deno.serve(async (req) => {
   if (cors) return cors;
 
   if (req.method !== "POST") {
-    return errorResponse("Method not allowed", 405);
+    return errorResponse("Method not allowed", 405, req);
   }
 
   const auth = await authenticate(req);
@@ -21,15 +21,15 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    return errorResponse("Invalid JSON body");
+    return errorResponse("Invalid JSON body", 400, req);
   }
 
   const { comment_id, status } = body;
   if (!comment_id || typeof comment_id !== "string") {
-    return errorResponse("comment_id is required");
+    return errorResponse("comment_id is required", 400, req);
   }
   if (!status || !["active", "hidden", "removed"].includes(status)) {
-    return errorResponse("status must be active, hidden, or removed");
+    return errorResponse("status must be active, hidden, or removed", 400, req);
   }
 
   const db = getSupabaseClient();
@@ -42,8 +42,8 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (error || !comment) {
-    return errorResponse("Comment not found or update failed", 404);
+    return errorResponse("Comment not found or update failed", 404, req);
   }
 
-  return jsonResponse({ comment });
+  return jsonResponse({ comment }, 200, req);
 });

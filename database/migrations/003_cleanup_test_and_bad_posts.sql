@@ -26,11 +26,9 @@ WHERE content IS NULL
    OR TRIM(content) = ''
    OR user_id IS NULL;
 
--- 5. Delete test comments or placeholder strings (case-insensitive)
+-- 5. Delete exact test/placeholder comments only (avoid substring matches like "greatest" or "contest")
 DELETE FROM public.posts 
-WHERE content ILIKE '%test%'
-   OR content ILIKE '%asdf%'
-   OR content ILIKE '%qwerty%';
+WHERE LOWER(TRIM(content)) IN ('test', 'asdf', 'qwerty');
 
 -- 6. Fix existing reply metadata where root_id equals id instead of parent's root_id
 UPDATE public.posts p

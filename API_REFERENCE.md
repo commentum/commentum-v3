@@ -59,7 +59,8 @@ Creates a user session using an external provider OAuth token.
   ```json
   {
     "provider": "anilist | mal | simkl",
-    "access_token": "string"
+    "access_token": "string",
+    "client_id": "string (optional; used for Simkl simkl-api-key header, falls back to server SIMKL_CLIENT_ID)"
   }
   ```
 - **Response (200 OK):** Returns `{ "token": "jwt...", "user": { ... } }`.
@@ -163,14 +164,14 @@ Casts or toggles an upvote or downvote on a post.
 - **Authentication:** Required.
 - **Rate Limit:** 30 requests / minute per user.
 - **Request Body:** `{ "post_id": "uuid", "vote_type": 1 | -1 }`
-- **Response (200 OK):** Returns `{ "post_id": "uuid", "score": 25 }`.
+- **Response (200 OK):** Returns `{ "post_id": "uuid", "score": 25, "user_vote": 1 | -1 | null }`.
 
 ---
 
 ### 5. Moderation & Reporting (`/reports`, `/moderation-*`)
 
 #### `POST /reports`
-Reports a post for moderation review. Posts receiving 5+ reports are automatically hidden.
+Reports a post for moderation review. Posts receiving 5+ pending reports are automatically hidden.
 
 - **Authentication:** Required.
 - **Rate Limit:** 5 requests / minute per user.
@@ -178,7 +179,10 @@ Reports a post for moderation review. Posts receiving 5+ reports are automatical
 - **Response (201 Created):** Returns `{ "message": "Report submitted" }`.
 
 #### `GET /moderation-reports` (Moderator+)
-Lists all unresolved user reports. Accepts `limit` and `offset` query parameters.
+Lists user reports. Accepts `limit`, `offset`, and `status` (`pending` | `resolved` | `dismissed`, default: `pending`) query parameters.
+
+#### `PATCH /moderation-reports` (Moderator+)
+Updates a report's status. Accepts `{ "report_id": "uuid", "status": "pending | resolved | dismissed" }`.
 
 #### `POST /moderation-comment-status` (Moderator+)
 Updates a post's status. Accepts `{ "comment_id": "uuid", "status": "active | hidden | removed" }`.

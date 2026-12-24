@@ -9,29 +9,19 @@ export interface AuthContext {
   role: string;
 }
 
-export async function authenticate(req: Request): Promise<AuthContext | Response> {
-  let token: string | null = null;
+function extractToken(req: Request): string | null {
   const authHeader = req.headers.get("Authorization");
-
   if (authHeader?.startsWith("Bearer ")) {
-    token = authHeader.replace("Bearer ", "");
+    return authHeader.slice(7).trim() || null;
   }
 
-  if (!token) {
-    const cookie = req.headers.get("Cookie");
-    token = cookie?.match(/(^|;)\s*auth_token\s*=\s*([^;]+)/)?.[2] || null;
-  }
+  const cookie = req.headers.get("Cookie");
+  return cookie?.match(/(^|;)\s*auth_token\s*=\s*([^;]+)/)?.[2] || null;
+}
 
-  if (!token) return errorResponse("Missing Authentication", 401);
-
-  let payload: JwtPayload;
-  try {
-    payload = await verifyJwt(token);
-  } catch (error) {
-    console.error("JWT verification failed:", error);
-    return errorResponse("Invalid JWT token", 401);
-  }
-
+async function resolveSession(
+  payload: JwtPayload,
+): Promise<{ context?: AuthContext; error?: string; status?: number }> {
   const db = getSupabaseClient();
   const { data: session, error } = await db
     .from("sessions")
@@ -40,44 +30,55 @@ export async function authenticate(req: Request): Promise<AuthContext | Response
     .maybeSingle();
 
   if (error || !session) {
-    return errorResponse("Session not found", 401);
+    return { error: "Session not found", status: 401 };
   }
   if (session.revoked) {
-    return errorResponse("Session revoked", 401);
+    return { error: "Session revoked", status: 401 };
   }
   if (new Date(session.expires_at) < new Date()) {
-    return errorResponse("Session expired", 401);
+    return { error: "Session expired", status: 401 };
   }
 
   const user = Array.isArray(session.user) ? session.user[0] : session.user;
   if (!user || user.id !== payload.sub) {
-    return errorResponse("User not found", 401);
+    return { error: "User not found", status: 401 };
   }
   if (user.is_banned) {
-    return errorResponse("User is banned", 403);
+    return { error: "User is banned", status: 403 };
   }
 
   return {
-    userId: payload.sub,
-    sessionId: payload.sid,
-    provider: payload.provider,
-    role: user.role,
+    context: {
+      userId: payload.sub,
+      sessionId: payload.sid,
+      provider: payload.provider,
+      role: user.role,
+    },
   };
 }
 
+export async function authenticate(req: Request): Promise<AuthContext | Response> {
+  const token = extractToken(req);
+  if (!token) return errorResponse("Missing Authentication", 401, req);
+
+  let payload: JwtPayload;
+  try {
+    payload = await verifyJwt(token);
+  } catch (error) {
+    console.error("JWT verification failed:", error);
+    return errorResponse("Invalid JWT token", 401, req);
+  }
+
+  const result = await resolveSession(payload);
+  if (!result.context) {
+    return errorResponse(result.error || "Unauthorized", result.status || 401, req);
+  }
+
+  return result.context;
+}
+
 export async function optionalAuthenticate(req: Request): Promise<AuthContext | null> {
-  let token: string | null = null;
-  const authHeader = req.headers.get("Authorization");
-
-  if (authHeader?.startsWith("Bearer ")) {
-    token = authHeader.replace("Bearer ", "");
-  }
-
-  if (!token) {
-    const cookie = req.headers.get("Cookie");
-    token = cookie?.match(/(^|;)\s*auth_token\s*=\s*([^;]+)/)?.[2] || null;
-  }
-
+  const token = extractToken(req);
   if (!token) return null;
 
   let payload: JwtPayload;
@@ -87,10 +88,6 @@ export async function optionalAuthenticate(req: Request): Promise<AuthContext | 
     return null;
   }
 
-  return {
-    userId: payload.sub,
-    sessionId: payload.sid,
-    provider: payload.provider,
-    role: "user",
-  };
+  const result = await resolveSession(payload);
+  return result.context || null;
 }
