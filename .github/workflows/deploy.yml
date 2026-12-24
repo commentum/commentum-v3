@@ -27,10 +27,12 @@ jobs:
 
       - name: Check Edge Function syntax
         run: |
+          failed=0
           for fn in supabase/functions/*/index.ts; do
             echo "Checking $fn"
-            deno check "$fn"
+            deno check "$fn" || failed=1
           done
+          exit "$failed"
 
   deploy:
     name: Deploy Edge Functions
