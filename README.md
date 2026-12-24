@@ -73,6 +73,17 @@ Deploy all serverless functions to your Supabase project:
 supabase functions deploy
 ```
 
+### 4. Auto-Deploy via GitHub Actions
+
+A workflow at [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) type-checks Edge Functions with Deno on PRs and automatically deploys them on push to `main`.
+
+To enable auto-deploy, add these two repository secrets (**Settings → Secrets and variables → Actions**):
+
+- `SUPABASE_ACCESS_TOKEN`: Personal access token from your Supabase dashboard.
+- `SUPABASE_PROJECT_REF`: Your Supabase project reference ID.
+
+*(Database migrations under `database/migrations/` are intentionally kept manual—run `004_security_and_modularity.sql` in the SQL Editor or via `supabase db execute` before/with deploying).*
+
 ---
 
 ## Documentation
